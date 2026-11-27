@@ -1,0 +1,23 @@
+import { Router } from 'express';
+import { messRouter } from '../modules/mess/mess.route.js';
+import { memberRouter } from '../modules/member/member.route.js';
+import { bazarRouter } from '../modules/bazar/bazar.route.js';
+import { mealRouter } from '../modules/meal/meal.route.js';
+import { depositRouter } from '../modules/deposit/deposit.route.js';
+import { expenseRouter } from '../modules/expense/expense.route.js';
+import { settlementRouter } from '../modules/settlement/settlement.route.js';
+import { dashboardRouter } from '../modules/dashboard/dashboard.route.js';
+import { reportRouter } from '../modules/report/report.route.js';
+import { settingsRouter } from '../modules/settings/settings.route.js';
+
+export const routes = Router();
+routes.use('/mess', messRouter);
+routes.use('/members', memberRouter);
+routes.use('/bazar', bazarRouter);
+routes.use('/meals', mealRouter);
+routes.use('/deposits', depositRouter);
+routes.use('/expenses', expenseRouter);
+routes.use('/settlements', settlementRouter);
+routes.use('/dashboard', dashboardRouter);
+routes.use('/reports', reportRouter);
+routes.use('/settings', settingsRouter);

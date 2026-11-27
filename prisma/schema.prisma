@@ -1,0 +1,231 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mongodb"
+  url      = env("DATABASE_URL")
+}
+
+enum MemberRole {
+  MANAGER
+  MEMBER
+}
+
+enum MemberStatus {
+  ACTIVE
+  INACTIVE
+}
+
+enum PaymentSource {
+  MEMBER
+  CASHBOX
+}
+
+enum MealType {
+  BREAKFAST
+  LUNCH
+  DINNER
+}
+
+enum AllocationMethod {
+  EQUAL
+  MEAL_BASED
+  CUSTOM
+}
+
+enum ExpenseCategory {
+  RENT
+  ELECTRICITY
+  GAS
+  WIFI
+  WATER
+  CLEANING
+  MAINTENANCE
+  OTHER
+}
+
+enum MonthStatus {
+  OPEN
+  CLOSED
+}
+
+model Mess {
+  id        String   @id @default(auto()) @map("_id") @db.ObjectId
+  name      String
+  address   String
+  currency  String   @default("BDT")
+  timezone  String   @default("Asia/Dhaka")
+  contact   String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Member {
+  id          String       @id @default(auto()) @map("_id") @db.ObjectId
+  name        String
+  phone       String
+  email       String?
+  photo       String?
+  role        MemberRole   @default(MEMBER)
+  status      MemberStatus @default(ACTIVE)
+  joiningDate DateTime
+  leavingDate DateTime?
+  notes       String?
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+
+  bazarEntries BazarEntry[] @relation("BazarPayer")
+  meals        MealRecord[]
+  deposits     Deposit[]
+  expenses     Expense[] @relation("ExpensePayer")
+  shares       ExpenseShare[]
+  settlements  MemberSettlement[]
+
+  @@unique([phone])
+  @@index([status, name])
+}
+
+model BazarEntry {
+  id              String        @id @default(auto()) @map("_id") @db.ObjectId
+  title           String
+  description     String?
+  amountPaisa     Int
+  purchaseDate    DateTime
+  category        String
+  paymentSource   PaymentSource
+  paidByMemberId  String?       @db.ObjectId
+  paidByMember    Member?       @relation("BazarPayer", fields: [paidByMemberId], references: [id])
+  paymentMethod   String
+  receiptUrl      String?
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
+
+  @@index([purchaseDate])
+  @@index([paidByMemberId])
+}
+
+model MealRecord {
+  id            String   @id @default(auto()) @map("_id") @db.ObjectId
+  memberId      String   @db.ObjectId
+  member        Member   @relation(fields: [memberId], references: [id])
+  date          DateTime
+  mealType      MealType
+  quantityUnits Int
+  note          String?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  @@unique([memberId, date, mealType])
+  @@index([date])
+  @@index([memberId, date])
+}
+
+model Deposit {
+  id            String   @id @default(auto()) @map("_id") @db.ObjectId
+  memberId      String   @db.ObjectId
+  member        Member   @relation(fields: [memberId], references: [id])
+  amountPaisa   Int
+  depositDate   DateTime
+  paymentMethod String
+  note          String?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  @@index([memberId, depositDate])
+  @@index([depositDate])
+}
+
+model Expense {
+  id              String          @id @default(auto()) @map("_id") @db.ObjectId
+  title           String
+  description     String?
+  category        ExpenseCategory
+  amountPaisa     Int
+  expenseDate     DateTime
+  allocationMethod AllocationMethod
+  paymentSource   PaymentSource
+  paidByMemberId  String?         @db.ObjectId
+  paidByMember    Member?         @relation("ExpensePayer", fields: [paidByMemberId], references: [id])
+  paymentMethod   String
+  createdAt       DateTime        @default(now())
+  updatedAt       DateTime        @updatedAt
+  shares          ExpenseShare[]
+
+  @@index([expenseDate])
+  @@index([paidByMemberId])
+}
+
+model ExpenseShare {
+  id         String  @id @default(auto()) @map("_id") @db.ObjectId
+  expenseId  String  @db.ObjectId
+  expense    Expense @relation(fields: [expenseId], references: [id])
+  memberId   String  @db.ObjectId
+  member     Member  @relation(fields: [memberId], references: [id])
+  amountPaisa Int
+
+  @@unique([expenseId, memberId])
+  @@index([memberId])
+}
+
+model MessMonth {
+  id                       String         @id @default(auto()) @map("_id") @db.ObjectId
+  monthKey                 String
+  status                   MonthStatus    @default(OPEN)
+  totalBazarPaisa          Int            @default(0)
+  totalMealsUnits          Int            @default(0)
+  mealRateNumeratorPaisa   Int            @default(0)
+  mealRateDenominatorUnits Int            @default(0)
+  totalExpensePaisa        Int            @default(0)
+  closedAt                 DateTime?
+  createdAt                DateTime       @default(now())
+  updatedAt                DateTime       @updatedAt
+  settlements              MemberSettlement[]
+
+  @@unique([monthKey])
+}
+
+model MemberSettlement {
+  id                    String    @id @default(auto()) @map("_id") @db.ObjectId
+  messMonthId           String    @db.ObjectId
+  messMonth             MessMonth @relation(fields: [messMonthId], references: [id])
+  memberId              String    @db.ObjectId
+  member                Member    @relation(fields: [memberId], references: [id])
+  mealUnits             Int
+  mealCostPaisa         Int
+  otherExpensePaisa     Int
+  totalCostPaisa        Int
+  depositPaisa          Int
+  bazarCreditPaisa      Int
+  expensePaymentCreditPaisa Int
+  totalCreditPaisa      Int
+  balancePaisa          Int
+  createdAt             DateTime  @default(now())
+
+  @@unique([messMonthId, memberId])
+  @@index([memberId])
+}
+
+model AuditLog {
+  id           String   @id @default(auto()) @map("_id") @db.ObjectId
+  action       String
+  entity       String
+  entityId     String
+  previousData Json?
+  newData      Json?
+  timestamp    DateTime @default(now())
+
+  @@index([entity, entityId])
+  @@index([timestamp])
+}
+
+model AppSettings {
+  id                   String   @id @default(auto()) @map("_id") @db.ObjectId
+  messDetails          Json
+  managerMemberId      String?  @db.ObjectId
+  defaultCurrency      String   @default("BDT")
+  timezone             String   @default("Asia/Dhaka")
+  mealTrackingConfig   Json
+  createdAt            DateTime @default(now())
+  updatedAt            DateTime @updatedAt
+}
