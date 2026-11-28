@@ -42,6 +42,19 @@ app.use(
 app.use(cors({ origin: env.clientUrl }));
 app.use(express.json({ limit: '1mb' }));
 app.use(morgan(env.nodeEnv === 'production' ? 'combined' : 'dev'));
+app.get('/', (_req, res) => {
+  res.status(200).json({
+    success: true,
+    message: 'MessHisab API is running',
+  });
+});
+
+app.get('/health', (_req, res) => {
+  res.status(200).json({
+    success: true,
+    message: 'Server is healthy',
+  });
+});
 app.use('/api/v1', routes);
 app.use(notFoundMiddleware);
 app.use(errorMiddleware);
