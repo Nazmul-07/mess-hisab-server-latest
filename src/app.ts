@@ -22,6 +22,7 @@ import { errorMiddleware } from './middlewares/error.middleware.js';
 import { notFoundMiddleware } from './middlewares/notFound.middleware.js';
 
 export const app = express();
+export default app;
 app.disable('x-powered-by');
 app.use(
   contentSecurityPolicy(),
